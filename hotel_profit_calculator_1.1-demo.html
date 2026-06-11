@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel Profit Calculator & Financial Analysis - Demo</title>
+    
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Alpine.js -->
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js" defer></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { 
+                        sans: ['Inter', 'sans-serif'] 
+                    },
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            900: '#0c4a6e'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        [x-cloak] { display: none !important; }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+        .dark body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        }
+        
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .dark .glass {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .card {
+            transition: all 0.3s ease;
+            border: 1px solid #e5e7eb;
+            border-radius: 1rem;
+            background: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+        .dark .card {
+            background: #1e293b;
+            border-color: #374151;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+        
+        .input-field {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            background: white;
+            transition: all 0.2s;
+        }
+        .dark .input-field {
+            background: #374151;
+            border-color: #4b5563;
+            color: white;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+        
+        .tab-btn {
+            padding: 0.75rem 1.5rem;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .tab-btn.active {
+            border-bottom-color: #3b82f6;
+            color: #3b82f6;
+            font-weight: 700;
+        }
+        
+        .stat-card {
+            transition: all 0.3s ease;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: currentColor;
+            opacity: 0.3;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            background-color: #e5e7eb;
+        }
+        .dark .progress-bar {
+            background-color: #374151;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        
+        .pro-badge {
+            background: rgba(255,255,255,0.3);
+            font-size: 0.55rem;
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-left: 4px;
+        }
+        .btn-pro {
+            background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+            opacity: 0.7;
+            cursor: not-allowed !important;
+        }
+        
+        body::before {
+            content: 'DEMO VERSION';
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-35deg);
+            font-size: 4vw;
+            color: rgba(239, 68, 68, 0.06);
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 9998;
+            font-weight: 900;
+            user-select: none;
+            letter-spacing: 6px;
+        }
+    </style>
+</head>
+
+<body class="text-gray-800 dark:text-gray-200 transition-colors duration-300 min-h-screen"
+      x-data="hotelCalculator()"
+      x-init="initApp()"
+      :class="{ 'dark': isDark }"
+      x-cloak>
+
+    <!-- Header -->
+    <header class="glass sticky top-0 z-50 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-inner">
+                        <i class="fas fa-hotel text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl md:text-2xl font-black text-gray-800 dark:text-white tracking-tight">
+                            Hotel <span class="text-blue-600">Profit</span> Calculator
+                            <span class="text-xs bg-amber-500 text-white px-2 py-0.5 rounded-full align-middle ml-2">DEMO</span>
+                        </h1>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 font-medium">
+                            Comprehensive Revenue, Expense, and ROI Analysis
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <button @click="toggleTheme()" 
+                            class="w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition flex items-center justify-center border border-gray-200 dark:border-gray-700 shadow-sm"
+                            title="Toggle Theme">
+                        <i class="fas" :class="isDark ? 'fa-sun text-yellow-500' : 'fa-moon text-gray-600'"></i>
+                    </button>
+                    
+                    <button @click="activeTab = 'settings'"
+                            class="px-4 py-2 bg-gray-800 dark:bg-gray-700 text-white rounded-lg hover:bg-gray-900 dark:hover:bg-gray-600 transition flex items-center gap-2 shadow-sm font-semibold">
+                        <i class="fas fa-cog"></i>
+                        <span class="hidden md:inline">Settings & Data</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Upgrade Banner -->
+    <div class="bg-gradient-to-r from-amber-50 to-yellow-50 border-b border-amber-200 px-4 py-2 text-center text-sm font-semibold">
+        ⚠️ <strong>DEMO MODE:</strong> All tabs accessible. Save, Export, Backup & VAT disabled.
+        <a href="https://digitalyar.company/product/spa20-hotel-profit-calculator/" target="_blank" class="text-blue-600 underline font-bold">Upgrade to Full Version →</a>
+    </div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 py-6">
+        <!-- Tabs Navigation -->
+        <div class="flex overflow-x-auto mb-6 bg-white dark:bg-gray-800 rounded-xl p-1 shadow-sm border border-gray-100 dark:border-gray-700">
+            <button @click="activeTab = 'calculator'"
+                    :class="activeTab === 'calculator' ? 'tab-btn active' : 'tab-btn'">
+                <i class="fas fa-calculator mr-2"></i>
+                P&L Calculator
+            </button>
+            <button @click="activeTab = 'depreciation'"
+                    :class="activeTab === 'depreciation' ? 'tab-btn active' : 'tab-btn'">
+                <i class="fas fa-building mr-2"></i>
+                Depreciation
+            </button>
+            <button @click="activeTab = 'scenarios'"
+                    :class="activeTab === 'scenarios' ? 'tab-btn active' : 'tab-btn'">
+                <i class="fas fa-chart-pie mr-2"></i>
+                Scenarios
+            </button>
+            <button @click="activeTab = 'sensitivity'"
+                    :class="activeTab === 'sensitivity' ? 'tab-btn active' : 'tab-btn'">
+                <i class="fas fa-th mr-2"></i>
+                Sensitivity Matrix
+            </button>
+            <button @click="activeTab = 'settings'"
+                    :class="activeTab === 'settings' ? 'tab-btn active text-gray-600 dark:text-gray-300' : 'tab-btn text-gray-500'">
+                <i class="fas fa-sliders-h mr-2"></i>
+                Settings
+            </button>
+        </div>
+        
+        <!-- Calculator Tab (Full UI preserved) -->
+        <div x-show="activeTab === 'calculator'" class="space-y-6">
+            <!-- Basic Info -->
+            <div class="card p-6">
+                <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
+                    <i class="fas fa-info-circle text-blue-500"></i>
+                    Hotel Basic Info
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label class="block text-sm font-semibold mb-2">Hotel/Property Name</label>
+                        <input type="text" 
+                               x-model="hotelInfo.name"
+                               class="input-field font-medium"
+                               placeholder="e.g. The Grand Plaza">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold mb-2">Total Rooms Available</label>
+                        <input type="number" 
+                               x-model="hotelInfo.totalRooms"
+                               min="0"
+                               @input="calculateAll()"
+                               class="input-field font-medium">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold mb-2">Financial Period</label>
+                        <select x-model="hotelInfo.period"
+                                @change="updatePeriod()"
+                                class="input-field font-medium cursor-pointer">
+                            <option value="daily">Daily</option>
+                            <option value="monthly" selected>Monthly</option>
+                            <option value="quarterly">Quarterly</option>
+                            <option value="yearly">Yearly</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
+                    <div>
+                        <label class="block text-sm font-semibold mb-2">Days in Period</label>
+                        <input type="number" 
+                               x-model="hotelInfo.periodDays"
+                               min="1"
+                               @input="calculateAll()"
+                               class="input-field font-medium">
+                        <p class="text-xs text-gray-500 mt-1 font-medium" x-text="periodDescription"></p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Revenue Section -->
+            <div class="card p-6 border-t-4 border-t-green-500">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold flex items-center gap-2">
+                        <i class="fas fa-money-bill-wave text-green-500"></i>
+                        Revenues
+                    </h2>
+                    <button @click="addRevenueItem()"
+                            class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition shadow-sm font-bold">
+                        <i class="fas fa-plus mr-1"></i>
+                        Add Revenue
+                    </button>
+                </div>
+                
+                <!-- OTA Commission (Read-only in Demo) -->
+                <div class="mb-4 p-5 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-100 dark:border-blue-800/50 shadow-sm opacity-70">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="font-bold text-blue-800 dark:text-blue-300">OTA Commission Settings <span class="pro-badge bg-amber-500 text-white px-2 py-0.5 rounded-full text-xs ml-2">PRO</span></h4>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div>
+                            <label class="block text-sm font-semibold mb-2 text-blue-900 dark:text-blue-300">OTA Commission Rate (%)</label>
+                            <input type="number" value="15" disabled class="input-field opacity-60">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-2 text-blue-900 dark:text-blue-300">OTA Booking Share (%)</label>
+                            <input type="number" value="60" disabled class="input-field opacity-60">
+                        </div>
+                        <div class="p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm border">
+                            <div class="text-sm text-gray-500 font-bold">Total Commission</div>
+                            <div class="text-2xl font-black text-gray-400">—</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="border-b-2 border-gray-200 dark:border-gray-700">
+                                <th class="py-3 px-3 font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider text-xs">Revenue Source</th>
+                                <th class="py-3 px-3 font-bold text-gray-600 dark:text-gray-300 w-32 uppercase tracking-wider text-xs">Type</th>
+                                <th class="py-3 px-3 font-bold text-gray-600 dark:text-gray-300 w-32 uppercase tracking-wider text-xs">Qty / Nights</th>
+                                <th class="py-3 px-3 font-bold text-gray-600 dark:text-gray-300 w-40 uppercase tracking-wider text-xs">Avg Rate ($)</th>
+                                <th class="py-3 px-3 font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider text-xs">Total Amount</th>
+                                <th class="py-3 px-3 font-bold text-gray-600 dark:text-gray-300 w-16 text-center uppercase tracking-wider text-xs">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="(item, index) in revenueItems" :key="index">
+                                <tr class="border-b border-gray-100 dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                                    <td class="py-3 px-2">
+                                        <input type="text" 
+                                               x-model="item.name"
+                                               @input="calculateAll()"
+                                               class="input-field text-sm font-semibold"
+                                               placeholder="e.g. Standard Room">
+                                    </td>
+                                    <td class="py-3 px-2">
+                                        <select x-model="item.type"
+                                                class="input-field text-sm font-medium cursor-pointer">
+                                            <option value="room">Room</option>
+                                            <option value="food">F&B</option>
+                                            <option value="service">Service</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                    </td>
+                                    <td class="py-3 px-2">
+                                        <input type="number" 
+                                               x-model="item.quantity"
+                                               min="0"
+                                               @input="calculateAll()"
+                                               class="input-field text-sm text-center font-bold text-blue-600 dark:text-blue-400">
+                                    </td>
+                                    <td class="py-3 px-2">
+                                        <input type="number" 
+                                            x-model="item.rate"
+                                            min="0"
+                                            @input="calculateAll()"
+                                            class="input-field text-sm font-bold text-green-600 dark:text-green-400">
+                                    </td>
+                                    <td class="py-3 px-2">
+                                        <div class="font-black text-green-600 dark:text-green-500 text-lg" 
+                                             x-text="`$ ${formatNumber((item.quantity || 0) * (item.rate || 0))}`"></div>
+                                    </td>
+                                    <td class="py-3 px-2 text-center">
+                                        <button @click="removeRevenueItem(index)"
+                                                class="w-8 h-8 inline-flex items-center justify-center text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-green-50 dark:bg-green-900/20 border-t-2 border-green-200 dark:border-green-800">
+                                <td colspan="4" class="py-4 px-3 font-bold text-green-800 dark:text-green-400 text-right uppercase tracking-wider text-sm">Total Operating Revenue</td>
+                                <td class="py-4 px-3">
+                                    <div class="text-2xl font-black text-green-600 dark:text-green-400" 
+                                         x-text="`$ ${formatNumber(totalRevenue)}`"></div>
+                                </td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Expenses Section -->
+            <div class="card p-6 border-t-4 border-t-red-500">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold flex items-center gap-2">
+                        <i class="fas fa-receipt text-red-500"></i>
+                        Expenses & Costs
+                    </h2>
+                    <button @click="addExpenseItem()"
+                            class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition shadow-sm font-bold">
+                        <i class="fas fa-plus mr-1"></i>
+                        Add Expense
+                    </button>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="border-b-2 border-gray-200 dark:border-gray-700">
+                                <th class="py-3 px-3 font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider text-xs">Expense Item</th>
+                                <th class="py-3 px-3 font-bold text-gray-600 dark:text-gray-300 w-32 uppercase tracking-wider text-xs">Type</th>
+                                <th class="py-3 px-3 font-bold text-gray-600 dark:text-gray-300 w-32 uppercase tracking-wider text-xs">Unit Cost ($)</th>
+                                <th class="py-3 px-3 font-bold text-gray-600 dark:text-gray-300 w-32 uppercase tracking-wider text-xs">Freq / Qty</th>
+                                <th class="py-3 px-3 font-bold text-gray-600 dark:text-gray-300 uppercase tracking-wider text-xs">Total Amount</th>
+                                <th class="py-3 px-3 font-bold text-gray-600 dark:text-gray-300 w-16 text-center uppercase tracking-wider text-xs">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="(item, index) in expenseItems" :key="index">
+                                <tr class="border-b border-gray-100 dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                                    <td class="py-3 px-2">
+                                        <input type="text" 
+                                               x-model="item.name"
+                                               @input="calculateAll()"
+                                               class="input-field text-sm font-semibold"
+                                               placeholder="e.g. Payroll">
+                                    </td>
+                                    <td class="py-3 px-2">
+                                        <select x-model="item.type"
+                                                class="input-field text-sm font-medium cursor-pointer">
+                                            <option value="fixed">Fixed</option>
+                                            <option value="variable">Variable</option>
+                                            <option value="utility">Utilities</option>
+                                            <option value="maintenance">Maintenance</option>
+                                            <option value="marketing">Marketing</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                    </td>
+                                    <td class="py-3 px-2">
+                                        <input type="number" 
+                                               x-model="item.unitCost"
+                                               min="0"
+                                               @input="calculateAll()"
+                                               class="input-field text-sm text-center font-bold text-red-600 dark:text-red-400">
+                                    </td>
+                                    <td class="py-3 px-2">
+                                        <input type="number" 
+                                               x-model="item.frequency"
+                                               min="1"
+                                               @input="calculateAll()"
+                                               class="input-field text-sm text-center font-bold text-gray-600 dark:text-gray-300">
+                                    </td>
+                                    <td class="py-3 px-2">
+                                        <div class="font-black text-red-600 dark:text-red-500 text-lg" 
+                                             x-text="`$ ${formatNumber((item.unitCost || 0) * (item.frequency || 0))}`"></div>
+                                    </td>
+                                    <td class="py-3 px-2 text-center">
+                                        <button @click="removeExpenseItem(index)"
+                                                class="w-8 h-8 inline-flex items-center justify-center text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-red-50 dark:bg-red-900/20 border-t-2 border-red-200 dark:border-red-800">
+                                <td colspan="4" class="py-4 px-3 font-bold text-red-800 dark:text-red-400 text-right uppercase tracking-wider text-sm">Total Operating Expenses</td>
+                                <td class="py-4 px-3">
+                                    <div class="text-2xl font-black text-red-600 dark:text-red-400" 
+                                         x-text="`$ ${formatNumber(totalExpenses)}`"></div>
+                                </td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Results Section -->
+            <div class="card p-6 border-t-4 border-t-blue-500">
+                <h2 class="text-xl font-bold mb-6 flex items-center gap-2">
+                    <i class="fas fa-chart-line text-blue-500"></i>
+                    Financial Summary & KPIs
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    
+                    <!-- Revenue Card -->
+                    <div class="stat-card bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-900/10 text-green-800 dark:text-green-300 border border-green-200 dark:border-green-800/50 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <div class="text-xs font-bold uppercase tracking-wider mb-1 opacity-80">Gross Revenue</div>
+                                <div class="text-3xl font-black" x-text="`$ ${formatNumber(totalRevenue)}`"></div>
+                            </div>
+                            <i class="fas fa-money-check-alt text-3xl opacity-30"></i>
+                        </div>
+                        <div class="mt-5 pt-4 border-t border-green-200/50 dark:border-green-800/50 flex justify-between items-center">
+                            <span class="text-xs font-bold uppercase tracking-wider opacity-80">Rev. Per Room</span>
+                            <span class="text-lg font-black" x-text="`$ ${formatNumber(revenuePerRoom)}`"></span>
+                        </div>
+                    </div>
+                    
+                    <!-- Expenses Card -->
+                    <div class="stat-card bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-900/10 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800/50 shadow-sm">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <div class="text-xs font-bold uppercase tracking-wider mb-1 opacity-80">Total Expenses</div>
+                                <div class="text-3xl font-black" x-text="`$ ${formatNumber(totalExpenses)}`"></div>
+                            </div>
+                            <i class="fas fa-file-invoice-dollar text-3xl opacity-30"></i>
+                        </div>
+                        <div class="mt-5 pt-4 border-t border-red-200/50 dark:border-red-800/50 flex justify-between items-center">
+                            <span class="text-xs font-bold uppercase tracking-wider opacity-80">Exp. Per Room</span>
+                            <span class="text-lg font-black" x-text="`$ ${formatNumber(expensePerRoom)}`"></span>
+                        </div>
+                    </div>
+                    
+                    <!-- Profit Card -->
+                    <div class="stat-card bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-900/10 border border-blue-200 dark:border-blue-800/50 shadow-sm" 
+                         :class="netProfit >= 0 ? 'text-blue-900 dark:text-blue-200' : 'text-red-900 dark:text-red-200'">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <div class="text-xs font-bold uppercase tracking-wider mb-1 opacity-80">Net Operating Profit (NOI)</div>
+                                <div class="text-4xl font-black" 
+                                    :class="netProfit >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'"
+                                    x-text="`$ ${formatNumber(netProfit)}`"></div>
+                            </div>
+                            <i class="fas fa-piggy-bank text-3xl opacity-30" 
+                               :class="netProfit >= 0 ? 'text-green-500' : 'text-red-500'"></i>
+                        </div>
+                        <div class="mt-4 pt-4 border-t border-blue-200/50 dark:border-blue-800/50 flex justify-between items-center">
+                            <span class="text-xs font-bold uppercase tracking-wider opacity-80">Profit Margin (ROI)</span>
+                            <span class="text-xl font-black bg-white/40 dark:bg-black/20 px-2 py-1 rounded" 
+                                 :class="profitMargin >= 0 ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'"
+                                 x-text="`${profitMargin.toFixed(1)}%`"></span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mt-6">
+                    <!-- Occupancy KPI -->
+                    <div class="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 bg-purple-50 dark:bg-purple-900/40 rounded-lg flex items-center justify-center border border-purple-100 dark:border-purple-800/50">
+                                <i class="fas fa-bed text-purple-600"></i>
+                            </div>
+                            <div class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Occupancy Rate</div>
+                        </div>
+                        <div class="text-3xl font-black text-gray-800 dark:text-white" x-text="`${occupancyRate.toFixed(1)}%`"></div>
+                        <div class="progress-bar mt-4 h-2">
+                            <div class="progress-fill bg-purple-500" 
+                                 :style="`width: ${Math.min(occupancyRate, 100)}%`"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- ADR KPI -->
+                    <div class="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 bg-yellow-50 dark:bg-yellow-900/40 rounded-lg flex items-center justify-center border border-yellow-100 dark:border-yellow-800/50">
+                                <i class="fas fa-tags text-yellow-600"></i>
+                            </div>
+                            <div class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">ADR (Avg Daily Rate)</div>
+                        </div>
+                        <div class="text-3xl font-black text-gray-800 dark:text-white" x-text="`$ ${formatNumber(adr)}`"></div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-gray-400 mt-2">Per occupied room</div>
+                    </div>
+                    
+                    <!-- RevPAR KPI -->
+                    <div class="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-10 h-10 bg-pink-50 dark:bg-pink-900/40 rounded-lg flex items-center justify-center border border-pink-100 dark:border-pink-800/50">
+                                <i class="fas fa-chart-bar text-pink-600"></i>
+                            </div>
+                            <div class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">RevPAR</div>
+                        </div>
+                        <div class="text-3xl font-black text-gray-800 dark:text-white" x-text="`$ ${formatNumber(revpar)}`"></div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-gray-400 mt-2">Revenue per available room</div>
+                    </div>
+                </div>
+                
+                <div class="card p-6 mt-6 border border-gray-200 dark:border-gray-700">
+                    <h2 class="text-lg font-bold mb-4 flex items-center gap-2 text-gray-700 dark:text-gray-300">
+                        <i class="fas fa-chart-doughnut text-indigo-500"></i>
+                        Revenue & Expense Distribution
+                    </h2>
+                    <div class="h-72 w-full relative">
+                        <canvas id="financeChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Save Button (Pro) -->
+                <div class="mt-6 text-center">
+                    <button onclick="showProAlert('Save Analysis')" 
+                            class="px-8 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl font-bold text-lg shadow-lg opacity-80 cursor-pointer hover:opacity-100 transition">
+                        💾 Save Analysis <span class="pro-badge text-sm ml-2">PRO</span>
+                    </button>
+                    <p class="text-xs text-gray-500 mt-2">Save, Export & Backup are Pro features.</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Depreciation Tab (Full UI) -->
+        <div x-show="activeTab === 'depreciation'" class="space-y-6">
+            <div class="card p-6">
+                <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
+                    <i class="fas fa-building text-blue-500"></i>
+                    Asset Depreciation Calculator
+                </h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-gray-50 dark:bg-gray-800/50 p-6 rounded-xl border border-gray-100 dark:border-gray-700">
+                        <h3 class="font-bold text-lg mb-6 text-gray-800 dark:text-gray-200 border-b pb-3 dark:border-gray-700">Asset Information</h3>
+                        
+                        <div class="space-y-5">
+                            <div>
+                                <label class="block text-sm font-semibold mb-2">Building/Property Value ($)</label>
+                                <input type="number" 
+                                       x-model="depreciation.buildingValue"
+                                       min="0"
+                                       @input="calculateDepreciation()"
+                                       class="input-field font-medium">
+                                <p class="text-xs text-gray-500 mt-1 font-medium">Total structural value</p>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-semibold mb-2">FF&E Value (Furniture, Fixtures & Equipment) ($)</label>
+                                <input type="number" 
+                                       x-model="depreciation.equipmentValue"
+                                       min="0"
+                                       @input="calculateDepreciation()"
+                                       class="input-field font-medium">
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                                <div>
+                                    <label class="block text-sm font-semibold mb-2">Building Dep. Rate (%/yr)</label>
+                                    <input type="number" 
+                                        x-model="depreciation.buildingRate"
+                                        min="0"
+                                        max="100"
+                                        step="0.5"
+                                        @input="calculateDepreciation()"
+                                        class="input-field font-medium">
+                                    <p class="text-xs text-gray-500 mt-1 font-medium">Usually 2-5%</p>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-semibold mb-2">FF&E Dep. Rate (%/yr)</label>
+                                    <input type="number" 
+                                        x-model="depreciation.equipmentRate"
+                                        min="0"
+                                        max="100"
+                                        step="0.5"
+                                        @input="calculateDepreciation()"
+                                        class="input-field font-medium">
+                                    <p class="text-xs text-gray-500 mt-1 font-medium">Usually 10-20%</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>                    
+                    
+                    <!-- Depreciation Results -->
+                    <div>
+                        <h3 class="font-bold text-lg mb-6 text-gray-800 dark:text-gray-200 border-b pb-3 dark:border-gray-700">Calculated Amortization</h3>
+                        
+                        <div class="space-y-4">
+                            <div class="p-5 bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-900/10 rounded-xl border border-blue-100 dark:border-blue-800/30">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <div class="text-xs font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300">Building Depreciation (Monthly)</div>
+                                        <div class="text-3xl font-black text-blue-600 mt-1" 
+                                             x-text="`$ ${formatNumber(depreciation.buildingMonthly)}`"></div>
+                                    </div>
+                                    <i class="fas fa-city text-4xl text-blue-500 opacity-50"></i>
+                                </div>
+                            </div>
+                            
+                            <div class="p-5 bg-gradient-to-r from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-900/10 rounded-xl border border-purple-100 dark:border-purple-800/30">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <div class="text-xs font-bold uppercase tracking-wider text-purple-800 dark:text-purple-300">FF&E Depreciation (Monthly)</div>
+                                        <div class="text-3xl font-black text-purple-600 mt-1" 
+                                             x-text="`$ ${formatNumber(depreciation.equipmentMonthly)}`"></div>
+                                    </div>
+                                    <i class="fas fa-couch text-4xl text-purple-500 opacity-50"></i>
+                                </div>
+                            </div>
+                            
+                            <div class="p-5 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-inner">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <div class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Total Monthly Depreciation</div>
+                                        <div class="text-3xl font-black text-gray-800 dark:text-gray-200 mt-1" 
+                                             x-text="`$ ${formatNumber(depreciation.totalMonthly)}`"></div>
+                                    </div>
+                                    <i class="fas fa-calculator text-4xl text-gray-400 opacity-50"></i>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
+                                <button onclick="showProAlert('Add Depreciation to Expenses')"
+                                        class="w-full px-4 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl font-bold text-lg shadow-md opacity-80 cursor-pointer hover:opacity-100 transition">
+                                    <i class="fas fa-plus-circle mr-2"></i>
+                                    Inject into P&L Expenses <span class="pro-badge text-sm ml-2">PRO</span>
+                                </button>
+                                <p class="text-xs text-gray-500 mt-3 text-center font-medium">
+                                    This feature is available in the Pro version.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Scenarios Tab -->
+        <div x-show="activeTab === 'scenarios'" class="space-y-6">
+            <div class="card p-6">
+                <h2 class="text-xl font-bold mb-6 flex items-center gap-2">
+                    <i class="fas fa-project-diagram text-blue-500"></i>
+                    What-If Scenarios & Forecasting
+                </h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-2">
+                        <div class="space-y-8">
+                            <!-- Occupancy Scenario -->
+                            <div class="bg-gray-50 dark:bg-gray-800/50 p-6 rounded-xl border border-gray-100 dark:border-gray-700">
+                                <h3 class="font-bold text-lg mb-5 text-purple-700 dark:text-purple-400 border-b pb-2 dark:border-gray-700">Target Occupancy Scenario</h3>
+                                <div class="space-y-5">
+                                    <div>
+                                        <label class="flex justify-between text-sm font-semibold mb-3">
+                                            <span>Simulated Occupancy Rate</span>
+                                            <span class="text-gray-500">Current: <span x-text="occupancyRate.toFixed(1)"></span>%</span>
+                                        </label>
+                                        <input type="range" 
+                                               x-model="scenarios.occupancy.change"
+                                               min="0" 
+                                               max="100" 
+                                               step="5"
+                                               class="w-full h-3 bg-purple-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700 accent-purple-600"
+                                               @input="calculateScenario('occupancy')">
+                                        <div class="flex justify-between text-xs font-bold text-gray-400 mt-2">
+                                            <span>0%</span>
+                                            <span class="text-purple-600 text-lg" x-text="`${scenarios.occupancy.change}%`"></span>
+                                            <span>100%</span>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="grid grid-cols-2 gap-4 mt-4">
+                                        <div class="p-4 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600 shadow-sm">
+                                            <div class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Projected Revenue</div>
+                                            <div class="text-2xl font-black text-green-600" 
+                                                 x-text="`$ ${formatNumber(scenarios.occupancy.newRevenue)}`"></div>
+                                        </div>
+                                        <div class="p-4 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600 shadow-sm">
+                                            <div class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Projected Profit</div>
+                                            <div class="text-2xl font-black" 
+                                                 :class="scenarios.occupancy.newProfit >= 0 ? 'text-blue-600' : 'text-red-600'"
+                                                 x-text="`$ ${formatNumber(scenarios.occupancy.newProfit)}`"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- ADR Scenario -->
+                            <div class="bg-gray-50 dark:bg-gray-800/50 p-6 rounded-xl border border-gray-100 dark:border-gray-700">
+                                <h3 class="font-bold text-lg mb-5 text-yellow-700 dark:text-yellow-400 border-b pb-2 dark:border-gray-700">Rate Optimization (ADR) Scenario</h3>
+                                
+                                <div class="mb-6 p-4 bg-yellow-50 dark:bg-yellow-900/10 rounded-lg border border-yellow-200 dark:border-yellow-800/50">
+                                    <div class="flex items-center justify-between mb-3">
+                                        <span class="text-sm font-bold text-yellow-800 dark:text-yellow-300">Price Elasticity</span>
+                                        <span class="text-lg font-black text-yellow-700 dark:text-yellow-400 bg-white dark:bg-gray-800 px-2 py-1 rounded" x-text="`${scenarios.priceElasticity.toFixed(2)}`"></span>
+                                    </div>
+                                    <input type="range" x-model.number="scenarios.priceElasticity" min="0.5" max="3" step="0.1"
+                                           class="w-full h-2 bg-yellow-200 rounded-lg cursor-pointer dark:bg-gray-700 accent-yellow-600" @input="calculateScenario('adr')">
+                                </div>
+                                
+                                <div class="space-y-5">
+                                    <div>
+                                        <label class="flex justify-between text-sm font-semibold mb-3">
+                                            <span>Price Change (%)</span>
+                                            <span class="text-gray-500">Current ADR: $<span x-text="formatNumber(adr)"></span></span>
+                                        </label>
+                                        <input type="range" x-model="scenarios.adr.change" min="-30" max="30" step="5"
+                                               class="w-full h-3 bg-gray-200 rounded-lg cursor-pointer dark:bg-gray-700 accent-yellow-500" @input="calculateScenario('adr')">
+                                    </div>
+                                    
+                                    <div class="grid grid-cols-3 gap-3 mt-4">
+                                        <div class="p-3 bg-white dark:bg-gray-800 rounded-lg border text-center shadow-sm">
+                                            <div class="text-[10px] font-bold text-gray-500 uppercase">New ADR</div>
+                                            <div class="text-xl font-black text-yellow-600" x-text="`$ ${formatNumber(scenarios.adr.newAdr)}`"></div>
+                                        </div>
+                                        <div class="p-3 bg-white dark:bg-gray-800 rounded-lg border text-center shadow-sm">
+                                            <div class="text-[10px] font-bold text-gray-500 uppercase">New Occ.</div>
+                                            <div class="text-xl font-black text-purple-600" x-text="`${scenarios.adr.newOccupancy.toFixed(1)}%`"></div>
+                                        </div>
+                                        <div class="p-3 bg-white dark:bg-gray-800 rounded-lg border text-center shadow-sm">
+                                            <div class="text-[10px] font-bold text-gray-500 uppercase">New Profit</div>
+                                            <div class="text-xl font-black" :class="scenarios.adr.newProfit >= 0 ? 'text-green-600' : 'text-red-600'" x-text="`$ ${formatNumber(scenarios.adr.newProfit)}`"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Cost Reduction -->
+                            <div class="bg-gray-50 dark:bg-gray-800/50 p-6 rounded-xl border border-gray-100 dark:border-gray-700">
+                                <h3 class="font-bold text-lg mb-5 text-red-600 dark:text-red-400 border-b pb-2 dark:border-gray-700">Expense Optimization</h3>
+                                <div class="space-y-5">
+                                    <div>
+                                        <label class="flex justify-between text-sm font-semibold mb-3">
+                                            <span>Cost Reduction Goal (%)</span>
+                                            <span class="text-gray-500">Current: $<span x-text="formatNumber(totalExpenses)"></span></span>
+                                        </label>
+                                        <input type="range" x-model="scenarios.costReduction.change" min="0" max="30" step="5"
+                                               class="w-full h-3 bg-red-100 rounded-lg cursor-pointer dark:bg-gray-700 accent-red-500" @input="calculateScenario('costReduction')">
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-4 mt-4">
+                                        <div class="p-4 bg-white dark:bg-gray-800 rounded-lg border shadow-sm">
+                                            <div class="text-[10px] font-bold text-gray-500 uppercase">Target Expenses</div>
+                                            <div class="text-2xl font-black text-red-600" x-text="`$ ${formatNumber(scenarios.costReduction.newExpenses)}`"></div>
+                                        </div>
+                                        <div class="p-4 bg-white dark:bg-gray-800 rounded-lg border shadow-sm">
+                                            <div class="text-[10px] font-bold text-gray-500 uppercase">Resulting Profit</div>
+                                            <div class="text-2xl font-black text-green-600" x-text="`$ ${formatNumber(scenarios.costReduction.newProfit)}`"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Summary & Breakeven -->
+                    <div class="space-y-6">
+                        <div class="bg-gray-900 dark:bg-black rounded-xl p-6 text-white shadow-xl border border-gray-800">
+                            <h3 class="font-bold text-lg mb-6 border-b border-gray-700 pb-3"><i class="fas fa-eye text-blue-400"></i> Overview</h3>
+                            <div class="space-y-5">
+                                <div class="p-4 bg-gray-800 rounded-lg border-l-4 border-green-500">
+                                    <div class="text-[10px] font-bold text-gray-400 uppercase">Best Case</div>
+                                    <div class="text-3xl font-black text-green-400" x-text="`$ ${formatNumber(bestScenario.profit)}`"></div>
+                                </div>
+                                <div class="p-4 bg-gray-800 rounded-lg border-l-4 border-blue-500">
+                                    <div class="text-[10px] font-bold text-gray-400 uppercase">Current Baseline</div>
+                                    <div class="text-3xl font-black" :class="netProfit >= 0 ? 'text-blue-400' : 'text-red-400'" x-text="`$ ${formatNumber(netProfit)}`"></div>
+                                </div>
+                                <div class="p-4 bg-gray-800 rounded-lg border-l-4 border-red-500">
+                                    <div class="text-[10px] font-bold text-gray-400 uppercase">Worst Case</div>
+                                    <div class="text-3xl font-black" :class="worstScenario.profit >= 0 ? 'text-yellow-400' : 'text-red-400'" x-text="`$ ${formatNumber(worstScenario.profit)}`"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white dark:bg-gray-800 rounded-xl p-6 border">
+                            <h4 class="font-bold text-lg mb-5"><i class="fas fa-balance-scale text-purple-500"></i> Breakeven</h4>
+                            <div class="space-y-4">
+                                <div>
+                                    <div class="flex justify-between text-sm mb-2"><span>Target Rooms</span><span class="font-black" x-text="`${breakevenRooms} Nights`"></span></div>
+                                    <div class="progress-bar h-3"><div class="progress-fill bg-green-500" :style="`width: ${Math.min((roomNightsSold/(breakevenRooms||1))*100,100)}%`"></div></div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-sm mb-2"><span>Breakeven ADR</span><span class="font-black" x-text="`$ ${formatNumber(breakevenPrice)}`"></span></div>
+                                    <div class="progress-bar h-3"><div class="progress-fill bg-yellow-500" :style="`width: ${Math.min((adr/(breakevenPrice||1))*100,100)}%`"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sensitivity Tab (Full UI with working matrix) -->
+        <div x-show="activeTab === 'sensitivity'" class="space-y-6">
+            <div class="card p-6">
+                <h2 class="text-xl font-bold mb-2 flex items-center gap-2 text-blue-600">
+                    <i class="fas fa-th"></i>
+                    Profit Sensitivity Matrix
+                </h2>
+                <p class="text-sm font-medium text-gray-500 mb-6">Cross-tabulation of Net Profit based on ADR × Occupancy changes.</p>
+                
+                <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                    <table class="w-full text-center border-collapse">
+                        <thead>
+                            <tr class="bg-gray-100 dark:bg-gray-800">
+                                <th class="p-4 text-xs font-black border dark:border-gray-700 text-gray-500 uppercase">Occ↓ / ADR→</th>
+                                <template x-for="adrStep in [-20, -10, 0, 10, 20]">
+                                    <th class="p-4 text-sm border dark:border-gray-700 text-blue-600 font-black" x-text="adrStep >= 0 ? `+${adrStep}%` : `${adrStep}%`"></th>
+                                </template>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="occStep in [20, 10, 0, -10, -20]">
+                                <tr>
+                                    <td class="p-4 text-sm font-black bg-gray-50 dark:bg-gray-800 border text-purple-600" x-text="occStep >= 0 ? `+${occStep}%` : `${occStep}%`"></td>
+                                    <template x-for="adrStep in [-20, -10, 0, 10, 20]">
+                                        <td class="p-4 text-sm border font-bold transition-all duration-500"
+                                            :style="`background-color: ${getSensitivityColor(calculateMatrixProfit(adrStep, occStep))}`"
+                                            x-text="`$ ${formatNumber(calculateMatrixProfit(adrStep, occStep))}`">
+                                        </td>
+                                    </template>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6 text-xs font-bold text-center uppercase tracking-wider">
+                    <div class="p-3 rounded-lg bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">Critical Loss</div>
+                    <div class="p-3 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">Baseline Zone</div>
+                    <div class="p-3 rounded-lg bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300">Optimal Profit</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div x-show="activeTab === 'settings'" class="space-y-6">
+            <div class="card p-6">
+                <h2 class="text-xl font-bold mb-6 flex items-center gap-2 border-b pb-4 dark:border-gray-700">
+                    <i class="fas fa-cog text-gray-500"></i> Data Management & Settings
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="space-y-5">
+                        <h3 class="font-bold text-lg text-gray-800 dark:text-gray-200">Quick Templates</h3>
+                        
+                        <div class="p-5 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-100 dark:border-blue-800 shadow-sm">
+                            <h4 class="font-bold text-blue-800 dark:text-blue-300 mb-2"><i class="fas fa-magic"></i> Testing & Sandbox</h4>
+                            <p class="text-sm text-blue-700/80 dark:text-blue-400/80 mb-4 font-medium">Load realistic sample data to explore the calculator.</p>
+                            <button @click="loadSampleData()" class="w-full py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold shadow-md transition">
+                                Load Sample Data
+                            </button>
+                        </div>
+                        
+                        <div class="p-5 bg-red-50 dark:bg-red-900/20 rounded-xl border border-red-100 dark:border-red-800 shadow-sm">
+                            <h4 class="font-bold text-red-800 dark:text-red-300 mb-2"><i class="fas fa-exclamation-triangle"></i> Danger Zone</h4>
+                            <p class="text-sm text-red-700/80 dark:text-red-400/80 mb-4 font-medium">Wipe all current inputs.</p>
+                            <button @click="showResetConfirmation()" class="w-full py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 font-bold shadow-md transition">
+                                Clear All Data
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-5">
+                        <h3 class="font-bold text-lg text-gray-800 dark:text-gray-200">Backup & Restore</h3>
+                        
+                        <div class="p-5 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+                            <div class="grid grid-cols-2 gap-3 mb-4">
+                                <button onclick="showProAlert('Export JSON')" class="p-3 bg-white dark:bg-gray-700 border rounded-lg font-bold text-sm flex flex-col items-center gap-2 shadow-sm opacity-70 cursor-pointer">
+                                    <i class="fas fa-file-code text-green-600 text-xl"></i> Export JSON <span class="pro-badge">PRO</span>
+                                </button>
+                                <button onclick="showProAlert('Export CSV')" class="p-3 bg-white dark:bg-gray-700 border rounded-lg font-bold text-sm flex flex-col items-center gap-2 shadow-sm opacity-70 cursor-pointer">
+                                    <i class="fas fa-file-csv text-blue-600 text-xl"></i> Export CSV <span class="pro-badge">PRO</span>
+                                </button>
+                            </div>
+                            <button onclick="showProAlert('Restore from File')" class="w-full py-3 bg-gray-400 text-white rounded-lg font-bold shadow-md opacity-70 cursor-pointer">
+                                <i class="fas fa-upload"></i> Restore from File <span class="pro-badge">PRO</span>
+                            </button>
+                        </div>
+
+                        <div class="mt-4 p-5 bg-gradient-to-r from-amber-50 to-yellow-50 rounded-xl border border-amber-200 text-center">
+                            <h4 class="font-bold text-amber-800 mb-2">🚀 Upgrade to Full Version</h4>
+                            <p class="text-sm text-amber-700 mb-3">Unlock Save, Export, Backup, OTA Commission, VAT & more.</p>
+                            <a href="https://digitalyar.company/product/spa20-hotel-profit-calculator/" target="_blank" class="inline-block w-full py-3 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition">
+                                Get Pro Version
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-8 border-t border-gray-200 dark:border-gray-800 py-6">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <div class="text-gray-500 text-sm">
+                <div class="font-semibold">© 2026 - Hotel Profit Calculator Pro</div>
+                <div class="text-xs mt-1">Financial intelligence for hospitality professionals. <a href="https://digitalyar.company/product/spa20-hotel-profit-calculator/" target="_blank" class="text-blue-600 underline">Upgrade to Full Version</a></div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Toast -->
+    <div x-show="toast.show" x-transition class="fixed bottom-6 right-6 bg-gray-900 text-white px-6 py-4 rounded-xl shadow-2xl z-50 flex items-center gap-3 max-w-sm font-medium" x-cloak>
+        <i class="fas text-lg" :class="toast.icon"></i>
+        <span x-text="toast.message"></span>
+    </div>
+
+    <!-- Confirmation Dialog -->
+    <div x-show="showConfirmation" x-transition class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" x-cloak>
+        <div class="bg-white dark:bg-gray-900 rounded-2xl p-8 w-full max-w-md shadow-2xl border dark:border-gray-700">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-exclamation-triangle text-red-600 text-2xl"></i>
+                </div>
+                <h3 class="text-2xl font-black mb-2" x-text="confirmation.title"></h3>
+                <p class="text-gray-500 font-medium" x-text="confirmation.message"></p>
+            </div>
+            <div class="flex gap-3">
+                <button @click="showConfirmation = false" class="flex-1 py-3 border border-gray-300 dark:border-gray-600 rounded-xl font-bold">Cancel</button>
+                <button @click="confirmation.action()" class="flex-1 py-3 bg-red-600 text-white rounded-xl font-bold">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showProAlert(feature) {
+            alert(`🔒 ${feature} is a Pro feature.\n\nUpgrade at: digitalyar.company/product/spa20-hotel-profit-calculator/`);
+        }
+
+        function hotelCalculator() {
+            return {
+                isDark: false,
+                activeTab: 'calculator',
+                showConfirmation: false,
+                chartInstance: null,
+                
+                hotelInfo: {
+                    name: '',
+                    totalRooms: 0,
+                    period: 'monthly',
+                    periodDays: 30,
+                    otaCommissionEnabled: false,
+                    otaCommissionRate: 15,
+                    otaPercentage: 60,
+                    vatRate: 10,
+                    vatEnabled: false,
+                    vatType: 'exclusive'
+                },
+                
+                revenueItems: [],
+                expenseItems: [],
+                
+                depreciation: {
+                    buildingValue: 0,
+                    equipmentValue: 0,
+                    buildingRate: 0,
+                    equipmentRate: 0,
+                    buildingMonthly: 0,
+                    equipmentMonthly: 0,
+                    totalMonthly: 0
+                },
+                
+                totalRevenue: 0,
+                totalExpenses: 0,
+                netProfit: 0,
+                profitMargin: 0,
+                occupancyRate: 0,
+                adr: 0,
+                revpar: 0,
+                revenuePerRoom: 0,
+                expensePerRoom: 0,
+                roomNightsSold: 0,
+                breakevenRooms: 0,
+                breakevenPrice: 0,
+                
+                scenarios: {
+                    occupancy: { change: 65, newRevenue: 0, newProfit: 0 },
+                    adr: { change: 0, newAdr: 0, newOccupancy: 65, newProfit: 0 },
+                    costReduction: { change: 0, newExpenses: 0, newProfit: 0 },
+                    priceElasticity: 1.5
+                },
+                
+                toast: { show: false, message: '', icon: 'fa-info-circle' },
+                confirmation: { title: '', message: '', action: () => {} },
+                
+                get periodDescription() {
+                    const p = { daily: 'Day', monthly: 'Days per month', quarterly: 'Days per quarter', yearly: 'Days per year' };
+                    return p[this.hotelInfo.period] || 'Days';
+                },
+                
+                get bestScenario() {
+                    const s = [
+                        { profit: this.scenarios.occupancy.newProfit },
+                        { profit: this.scenarios.adr.newProfit },
+                        { profit: this.scenarios.costReduction.newProfit }
+                    ];
+                    return s.reduce((p, c) => c.profit > p.profit ? c : p);
+                },
+                
+                get worstScenario() {
+                    const s = [
+                        { profit: this.scenarios.occupancy.newProfit },
+                        { profit: this.scenarios.adr.newProfit },
+                        { profit: this.scenarios.costReduction.newProfit }
+                    ];
+                    return s.reduce((p, c) => c.profit < p.profit ? c : p);
+                },
+
+                initApp() {
+                    this.isDark = localStorage.getItem('theme') === 'dark';
+                    document.documentElement.classList.toggle('dark', this.isDark);
+                    this.loadSampleData();
+                },
+
+                loadSampleData() {
+                    this.hotelInfo = {
+                        name: 'Grand Ocean Resort',
+                        totalRooms: 120,
+                        period: 'monthly',
+                        periodDays: 30,
+                        otaCommissionEnabled: false,
+                        otaCommissionRate: 15,
+                        otaPercentage: 60,
+                        vatRate: 10,
+                        vatEnabled: false,
+                        vatType: 'exclusive'
+                    };
+                    this.revenueItems = [
+                        { name: 'Standard Ocean View', type: 'room', quantity: 1800, rate: 150 },
+                        { name: 'Executive Suite', type: 'room', quantity: 450, rate: 350 },
+                        { name: 'Restaurant & Bar', type: 'food', quantity: 3000, rate: 45 },
+                        { name: 'Spa & Wellness', type: 'service', quantity: 500, rate: 80 }
+                    ];
+                    this.expenseItems = [
+                        { name: 'Staff Payroll', type: 'fixed', unitCost: 45000, frequency: 1 },
+                        { name: 'Utilities', type: 'utility', unitCost: 8500, frequency: 1 },
+                        { name: 'F&B Cost of Goods', type: 'variable', unitCost: 12, frequency: 3000 },
+                        { name: 'Housekeeping', type: 'variable', unitCost: 15, frequency: 2250 },
+                        { name: 'Marketing', type: 'marketing', unitCost: 5000, frequency: 1 },
+                        { name: 'Maintenance', type: 'maintenance', unitCost: 3500, frequency: 1 }
+                    ];
+                    this.depreciation = {
+                        buildingValue: 8500000,
+                        equipmentValue: 1200000,
+                        buildingRate: 3,
+                        equipmentRate: 15,
+                        buildingMonthly: 0,
+                        equipmentMonthly: 0,
+                        totalMonthly: 0
+                    };
+                    this.calculateAll();
+                    this.calculateDepreciation();
+                    this.showToast('Sample data loaded successfully!', 'fa-magic');
+                },
+
+                calculateAll() {
+                    this.calculateRevenue();
+                    this.calculateExpenses();
+                    this.calculateProfit();
+                    this.calculateOccupancy();
+                    this.calculateBreakeven();
+                    this.calculateAllScenarios();
+                    setTimeout(() => this.updateChart(), 50);
+                },
+
+                calculateRevenue() {
+                    this.totalRevenue = this.revenueItems.reduce((s, i) => s + (i.quantity||0) * (i.rate||0), 0);
+                    this.revenuePerRoom = this.hotelInfo.totalRooms > 0 ? this.totalRevenue / this.hotelInfo.totalRooms : 0;
+                },
+
+                calculateExpenses() {
+                    this.totalExpenses = this.expenseItems.reduce((s, i) => s + (i.unitCost||0) * (i.frequency||0), 0);
+                    this.expensePerRoom = this.hotelInfo.totalRooms > 0 ? this.totalExpenses / this.hotelInfo.totalRooms : 0;
+                },
+
+                calculateProfit() {
+                    this.netProfit = this.totalRevenue - this.totalExpenses;
+                    this.profitMargin = this.totalRevenue > 0 ? (this.netProfit / this.totalRevenue * 100) : 0;
+                },
+
+                calculateOccupancy() {
+                    const roomItems = this.revenueItems.filter(i => i.type === 'room');
+                    this.roomNightsSold = roomItems.reduce((s, i) => s + (i.quantity||0), 0);
+                    const totalAvail = this.hotelInfo.totalRooms * this.hotelInfo.periodDays;
+                    this.occupancyRate = totalAvail > 0 ? (this.roomNightsSold / totalAvail * 100) : 0;
+                    const roomRev = roomItems.reduce((s, i) => s + (i.quantity||0)*(i.rate||0), 0);
+                    this.adr = this.roomNightsSold > 0 ? (roomRev / this.roomNightsSold) : 0;
+                    this.revpar = totalAvail > 0 ? (roomRev / totalAvail) : 0;
+                },
+
+                calculateBreakeven() {
+                    const fixed = this.expenseItems.filter(i => i.type !== 'variable').reduce((s, i) => s + (i.unitCost||0)*(i.frequency||0), 0);
+                    const variable = this.expenseItems.filter(i => i.type === 'variable').reduce((s, i) => s + (i.unitCost||0)*(i.frequency||0), 0);
+                    const vcPerRoom = this.roomNightsSold > 0 ? variable / this.roomNightsSold : 0;
+                    const cm = this.adr - vcPerRoom;
+                    this.breakevenRooms = cm > 0 ? Math.ceil(fixed / cm) : 0;
+                    this.breakevenPrice = this.roomNightsSold > 0 ? (fixed / this.roomNightsSold) + vcPerRoom : 0;
+                },
+
+                calculateDepreciation() {
+                    const ba = this.depreciation.buildingValue * (this.depreciation.buildingRate / 100);
+                    const ea = this.depreciation.equipmentValue * (this.depreciation.equipmentRate / 100);
+                    this.depreciation.buildingMonthly = Math.round(ba / 12);
+                    this.depreciation.equipmentMonthly = Math.round(ea / 12);
+                    this.depreciation.totalMonthly = this.depreciation.buildingMonthly + this.depreciation.equipmentMonthly;
+                },
+
+                calculateScenario(type) {
+                    if (type === 'occupancy') {
+                        const cf = this.scenarios.occupancy.change / (this.occupancyRate || 1);
+                        let nr = 0;
+                        this.revenueItems.forEach(i => {
+                            if (i.type === 'room') nr += (i.quantity||0)*(i.rate||0) * cf;
+                            else nr += (i.quantity||0)*(i.rate||0);
+                        });
+                        this.scenarios.occupancy.newRevenue = nr;
+                        this.scenarios.occupancy.newProfit = nr - this.totalExpenses;
+                    }
+                    if (type === 'adr') {
+                        const newAdr = this.adr * (1 + this.scenarios.adr.change / 100);
+                        this.scenarios.adr.newAdr = newAdr;
+                        const occCh = -this.scenarios.priceElasticity * this.scenarios.adr.change;
+                        const newOcc = Math.max(0, Math.min(100, this.occupancyRate * (1 + occCh / 100)));
+                        this.scenarios.adr.newOccupancy = newOcc;
+                        const rr = (this.roomNightsSold * (newOcc / (this.occupancyRate||1))) * newAdr;
+                        const other = this.totalRevenue - (this.roomNightsSold * this.adr);
+                        this.scenarios.adr.newProfit = rr + other - this.totalExpenses;
+                    }
+                    if (type === 'costReduction') {
+                        const ne = this.totalExpenses * (1 - this.scenarios.costReduction.change / 100);
+                        this.scenarios.costReduction.newExpenses = ne;
+                        this.scenarios.costReduction.newProfit = this.totalRevenue - ne;
+                    }
+                },
+
+                calculateAllScenarios() {
+                    this.calculateScenario('occupancy');
+                    this.calculateScenario('adr');
+                    this.calculateScenario('costReduction');
+                },
+
+                calculateMatrixProfit(pc, oc) {
+                    const na = (this.adr||0) * (1 + pc/100);
+                    const no = Math.max(0, Math.min(100, (this.occupancyRate||0) * (1 + oc/100)));
+                    const rn = ((this.hotelInfo.totalRooms||0) * (this.hotelInfo.periodDays||0)) * (no/100);
+                    const ntr = rn * na + (this.totalRevenue - (this.roomNightsSold * (this.adr||0)));
+                    return ntr - this.totalExpenses;
+                },
+
+                getSensitivityColor(p) {
+                    const cp = this.netProfit || 0;
+                    if (p <= 0) return 'rgba(239, 68, 68, 0.4)';
+                    if (p > cp * 1.15) return 'rgba(34, 197, 94, 0.4)';
+                    if (p > cp) return 'rgba(34, 197, 94, 0.15)';
+                    return 'transparent';
+                },
+
+                updateChart() {
+                    if (typeof Chart === 'undefined') return;
+                    const canvas = document.getElementById('financeChart');
+                    if (!canvas) return;
+                    if (this.chartInstance) { this.chartInstance.destroy(); this.chartInstance = null; }
+                    const ctx = canvas.getContext('2d');
+                    const isP = this.netProfit >= 0;
+                    this.chartInstance = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: [isP ? 'Net Profit' : 'Net Loss', 'Expenses'],
+                            datasets: [{
+                                data: [Math.max(0, this.netProfit), this.totalExpenses],
+                                backgroundColor: [isP ? '#10b981' : '#6b7280', '#ef4444'],
+                                borderWidth: 0
+                            }]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false, cutout: '70%',
+                            plugins: { legend: { position: 'bottom' } }
+                        }
+                    });
+                },
+
+                addRevenueItem() { this.revenueItems.push({ name: '', type: 'room', quantity: 0, rate: 0 }); },
+                removeRevenueItem(i) { this.revenueItems.splice(i, 1); this.calculateAll(); },
+                addExpenseItem() { this.expenseItems.push({ name: '', type: 'fixed', unitCost: 0, frequency: 1 }); },
+                removeExpenseItem(i) { this.expenseItems.splice(i, 1); this.calculateAll(); },
+
+                updatePeriod() {
+                    const d = { daily: 1, monthly: 30, quarterly: 90, yearly: 365 };
+                    this.hotelInfo.periodDays = d[this.hotelInfo.period] || 30;
+                    this.calculateAll();
+                },
+
+                toggleTheme() {
+                    this.isDark = !this.isDark;
+                    localStorage.setItem('theme', this.isDark ? 'dark' : 'light');
+                    document.documentElement.classList.toggle('dark', this.isDark);
+                },
+
+                showToast(m, i) {
+                    this.toast.message = m; this.toast.icon = i; this.toast.show = true;
+                    setTimeout(() => { this.toast.show = false; }, 3000);
+                },
+
+                showResetConfirmation() {
+                    this.confirmation = {
+                        title: 'Clear All Data',
+                        message: 'Are you sure? This will wipe all inputs.',
+                        action: () => {
+                            this.revenueItems = []; this.expenseItems = [];
+                            this.hotelInfo = { name: '', totalRooms: 0, period: 'monthly', periodDays: 30, otaCommissionEnabled: false, otaCommissionRate: 15, otaPercentage: 60, vatRate: 10, vatEnabled: false, vatType: 'exclusive' };
+                            this.calculateAll(); this.showConfirmation = false;
+                            this.showToast('Data cleared.', 'fa-trash-alt');
+                        }
+                    };
+                    this.showConfirmation = true;
+                },
+
+                formatNumber(n) {
+                    if (n === undefined || n === null || isNaN(n)) return '0';
+                    return new Intl.NumberFormat('en-US').format(Math.round(n));
+                }
+            }
+        }
+    </script>
+</body>
+</html>
